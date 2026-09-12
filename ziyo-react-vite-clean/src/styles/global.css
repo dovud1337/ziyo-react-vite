@@ -244,6 +244,9 @@ button{cursor:pointer}
   font-family:inherit;
   cursor:pointer;
   color:inherit;
+  display:flex;
+  align-items:center;
+  gap:10px;
   transition:background-color .15s ease,color .15s ease}
 .sidebar__group a:hover,.sidebar__group a.active,.sidebar__group .sidebar__logout:hover{background:var(--accent-soft);
   color:var(--green);

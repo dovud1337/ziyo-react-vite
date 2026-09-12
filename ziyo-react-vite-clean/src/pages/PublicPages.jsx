@@ -53,8 +53,7 @@ export function InstructorProfilePage() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
-  const anchorCourse = courses.find((course) => course.teacherId === instructorId)
-    ?? courses.find((course) => course.id === Number(instructorId));
+  const anchorCourse = courses.find((course) => course.teacherId === instructorId);
 
   if (!coursesLoaded) return <div className="panel empty-state">{t('common.loading')}</div>;
 

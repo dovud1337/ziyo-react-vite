@@ -282,13 +282,13 @@ export const useAppStore = create((set, get) => ({
       .from('enrollments')
       .upsert(rows, { onConflict: 'user_id,course_id', ignoreDuplicates: true });
     if (error) throw error;
-    await supabase.from('cart_items').delete().eq('user_id', user.id).in('course_id', cartIds);
+    const { error: cartDeleteError } = await supabase.from('cart_items').delete().eq('user_id', user.id).in('course_id', cartIds);
 
     const nextEnrollments = { ...enrollments };
     cartIds.forEach((id) => {
       if (!nextEnrollments[id]) nextEnrollments[id] = { enrolledAt: Date.now(), completedLessonIds: [] };
     });
-    set({ enrollments: nextEnrollments, cartIds: [] });
+    set({ enrollments: nextEnrollments, cartIds: cartDeleteError ? cartIds : [] });
     return enrolledCourses;
   },
 
