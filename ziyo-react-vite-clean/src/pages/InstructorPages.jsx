@@ -33,6 +33,7 @@ export function InstructorDashboardPage() {
   const ratings = myCourses.map(getAverageRating).filter((rating) => rating != null);
   const avgRating = ratings.length > 0 ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null;
   const totalLessons = myCourses.reduce((sum, course) => sum + getLessonCount(course), 0);
+  const maxReviews = Math.max(1, ...myCourses.map(getReviewCount));
 
   return (
     <>
@@ -43,6 +44,20 @@ export function InstructorDashboardPage() {
         <StatCard value={String(totalReviews)} label={t('instructor.statReviewsReceived')} />
         <StatCard value={avgRating != null ? String(avgRating) : '—'} label={t('instructor.statAvgRating')} />
       </div>
+      {myCourses.length > 0 && (
+        <div className="panel" style={{ marginBottom: 16 }}>
+          <h3 style={{ marginTop: 0 }}>{t('instructor.reviewsByCourse')}</h3>
+          <div className="compare-bars">
+            {myCourses.map((course) => (
+              <div className="compare-bars__row" key={course.id}>
+                <span>{course.title}</span>
+                <div className="compare-bars__track"><div className="compare-bars__fill" style={{ width: `${(getReviewCount(course) / maxReviews) * 100}%` }} /></div>
+                <span>{getReviewCount(course)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="panel table-wrap">
         <table>
           <thead><tr><th>{t('admin.courseColumn')}</th><th>{t('instructor.lessonsColumn')}</th><th>{t('admin.ratingColumn')}</th><th>{t('instructor.priceColumn')}</th></tr></thead>

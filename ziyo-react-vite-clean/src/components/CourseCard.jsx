@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../store/appStore.js';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import StarRating from './StarRating.jsx';
@@ -7,21 +7,38 @@ import CategoryIcon, { getCategoryToneKey } from './icons/CategoryIcon.jsx';
 import { getAverageRating, getCourseThumbnail, getEffectivePrice, getLessonCount, getReviewCount, hasDiscount } from '../utils/courseHelpers.js';
 
 export default function CourseCard({ course, showProgress = false, progress = 0 }) {
-  const { wishlistIds, toggleWishlist } = useApp((state) => ({
+  const navigate = useNavigate();
+  const { user, wishlistIds, toggleWishlist, cartIds, addToCart, enrollments } = useApp((state) => ({
+    user: state.user,
     wishlistIds: state.wishlistIds,
     toggleWishlist: state.toggleWishlist,
+    cartIds: state.cartIds,
+    addToCart: state.addToCart,
+    enrollments: state.enrollments,
   }));
-  const { t, translateLevel } = useLanguage();
+  const { t, translateCategory, translateLevel } = useLanguage();
   const saved = wishlistIds.includes(course.id);
   const rating = getAverageRating(course);
   const reviewCount = getReviewCount(course);
   const cover = getCourseThumbnail(course);
   const [coverLoaded, setCoverLoaded] = useState(false);
+  const [addingToCart, setAddingToCart] = useState(false);
+  const isEnrolled = Boolean(enrollments[course.id]);
+  const isInCart = cartIds.includes(course.id);
 
   const handleWishlistClick = (event) => {
     event.preventDefault();
     event.stopPropagation();
     toggleWishlist(course.id).catch(() => {});
+  };
+
+  const handleCartClick = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (isEnrolled || isInCart) return;
+    if (!user) { navigate('/login', { state: { from: `/courses/${course.id}` } }); return; }
+    setAddingToCart(true);
+    addToCart(course.id).catch(() => {}).finally(() => setAddingToCart(false));
   };
 
   return (
@@ -47,7 +64,6 @@ export default function CourseCard({ course, showProgress = false, progress = 0 
           />
         )}
         <span className="course-card__badge">{getLessonCount(course)} {t('common.lessonsWord')}</span>
-        <span className="course-card__duration">{translateLevel(course.level)}</span>
         <button
           type="button"
           className={`course-card__wishlist${saved ? ' active' : ''}`}
@@ -60,8 +76,15 @@ export default function CourseCard({ course, showProgress = false, progress = 0 
         </button>
       </div>
       <div className="course-card__content">
+        <div className="tag-row">
+          <span className="tag">{translateCategory(course.category)}</span>
+          <span className="tag">{translateLevel(course.level)}</span>
+        </div>
         <h3>{course.title}</h3>
-        <p>{course.teacher}</p>
+        <div className="course-card__teacher">
+          <span className="course-card__teacher-avatar">{course.teacher?.[0]?.toUpperCase() ?? '?'}</span>
+          <span>{course.teacher}</span>
+        </div>
         <div className="course-card__meta">
           {rating != null ? (
             <span><StarRating value={rating} /> {rating} ({reviewCount})</span>
@@ -74,10 +97,24 @@ export default function CourseCard({ course, showProgress = false, progress = 0 
             <div className="progress__bar" style={{ width: `${progress}%` }} />
           </div>
         ) : (
-          <strong>
-            {hasDiscount(course) && <span className="price-original">{course.price} TJS</span>}
-            <span className="course-card__price">{getEffectivePrice(course)} TJS</span>
-          </strong>
+          <div className="course-card__footer">
+            <strong>
+              {hasDiscount(course) && <span className="price-original">{course.price} TJS</span>}
+              <span className="course-card__price">{getEffectivePrice(course)} TJS</span>
+            </strong>
+            {isEnrolled ? (
+              <span className="tag tag--accent">{t('course.alreadyEnrolled')}</span>
+            ) : (
+              <button
+                type="button"
+                className={`course-card__cart-btn${isInCart ? ' course-card__cart-btn--in' : ''}`}
+                onClick={handleCartClick}
+                disabled={addingToCart || isInCart}
+              >
+                {isInCart ? t('course.inCartGoTo') : t('common.addToCart')}
+              </button>
+            )}
+          </div>
         )}
       </div>
     </Link>

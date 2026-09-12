@@ -56,16 +56,36 @@ export function StudentDashboardPage() {
 export function MyCoursesPage() {
   const { courses, enrollments } = useApp((state) => ({ courses: state.courses, enrollments: state.enrollments }));
   const { t } = useLanguage();
+  const [filter, setFilter] = useState('all');
   const enrolledIds = Object.keys(enrollments).map(Number);
   const myCourses = courses.filter((course) => enrolledIds.includes(course.id));
+  const visibleCourses = myCourses.filter((course) => {
+    if (filter === 'all') return true;
+    const progress = getCourseProgress(course, enrollments[course.id]);
+    return filter === 'done' ? progress === 100 : progress < 100;
+  });
+  const FILTERS = [
+    ['all', t('student.filterAll')],
+    ['progress', t('student.filterInProgress')],
+    ['done', t('student.filterCompleted')],
+  ];
 
   return (
     <>
       <PageHeader eyebrow={t('sidebar.learning')} title={t('student.myCoursesTitle')} description={t('student.myCoursesDescription')} />
-      {myCourses.length > 0 ? (
-        <CourseGrid courses={myCourses} showProgress enrollments={enrollments} />
-      ) : (
+      {myCourses.length > 0 && (
+        <div className="chips">
+          {FILTERS.map(([value, label]) => (
+            <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>{label}</button>
+          ))}
+        </div>
+      )}
+      {myCourses.length === 0 ? (
         <EmptyState title={t('student.emptyHereTitle')} description={t('student.emptyHereDescription')} />
+      ) : visibleCourses.length > 0 ? (
+        <CourseGrid courses={visibleCourses} showProgress enrollments={enrollments} />
+      ) : (
+        <EmptyState title={t('catalog.nothingFound')} description={t('catalog.tryDifferentFilters')} />
       )}
     </>
   );

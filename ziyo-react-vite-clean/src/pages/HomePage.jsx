@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import CourseGrid from '../components/CourseGrid.jsx';
 import SeoHead from '../components/SeoHead.jsx';
 import Footer from '../components/Footer.jsx';
@@ -18,6 +18,8 @@ export default function HomePage() {
     refreshCourses: state.refreshCourses,
   }));
   const { t, translateCategory } = useLanguage();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
   const glowRef = useRef(null);
   const reduceMotionRef = useRef(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
@@ -67,8 +69,22 @@ export default function HomePage() {
           <span className="eyebrow">{t('home.badge')}</span>
           <h1>{t('home.title')}</h1>
           <p>{t('home.subtitle')}</p>
+          <form
+            className="hero-search-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              navigate(query.trim() ? `/catalog?q=${encodeURIComponent(query.trim())}` : '/catalog');
+            }}
+          >
+            <input
+              aria-label={t('nav.searchPlaceholder')}
+              placeholder={t('nav.searchPlaceholder')}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <button type="submit" className="button button--primary">{t('home.viewCourses')}</button>
+          </form>
           <div className="hero-actions">
-            <Link className="button button--primary" to="/catalog">{t('home.viewCourses')} <span aria-hidden="true">↗</span></Link>
             <Link className="button button--secondary" to="/teach">{t('home.becomeInstructor')}</Link>
           </div>
         </div>

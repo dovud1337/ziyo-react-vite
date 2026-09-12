@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { sidebarGroups } from '../data/navigation.js';
 import { useApp } from '../store/appStore.js';
 import { useLanguage } from '../context/LanguageContext.jsx';
@@ -55,6 +55,8 @@ function Sidebar({ open, onClose }) {
   const navigate = useNavigate();
   const { user, logout } = useApp((state) => ({ user: state.user, logout: state.logout }));
   const { t } = useLanguage();
+  const location = useLocation();
+  const onInstructorRoute = location.pathname.startsWith('/instructor');
 
   const handleLogout = async () => {
     try {
@@ -96,6 +98,13 @@ function Sidebar({ open, onClose }) {
             </>
           )}
         </div>
+        {user && !onInstructorRoute && (
+          <div className="panel" style={{ margin: '8px 4px 0', display: 'grid', gap: 10 }}>
+            <span className="eyebrow">{t('sidebar.becomeAuthorEyebrow')}</span>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>{t('sidebar.becomeAuthorText')}</p>
+            <Link className="button button--primary" to="/instructor/create" onClick={onClose} style={{ fontSize: 13, padding: '9px 14px' }}>{t('sidebar.becomeAuthorCta')}</Link>
+          </div>
+        )}
       </aside>
     </>
   );

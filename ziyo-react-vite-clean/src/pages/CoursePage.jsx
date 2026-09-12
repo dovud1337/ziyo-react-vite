@@ -122,6 +122,7 @@ export default function CoursePage() {
   const rating = getAverageRating(course);
   const reviewCount = getReviewCount(course);
   const lessons = getLessons(course);
+  const hasVideo = lessons.some((lesson) => lesson.type === 'video');
   const cover = getCourseThumbnail(course);
   const alreadyReviewed = user && course.reviews.some((review) => review.authorId === user.id);
 
@@ -152,6 +153,12 @@ export default function CoursePage() {
             <span>{getLessonCount(course)} {t('common.lessonsWord')}</span>
             <span>{t('course.teacherLabel', { name: course.teacher })}</span>
           </div>
+          <div className="quick-facts">
+            <div><span>{t('course.factLevel')}</span><strong>{translateLevel(course.level)}</strong></div>
+            <div><span>{t('course.factFormat')}</span><strong>{hasVideo ? t('course.formatVideo') : t('course.formatText')}</strong></div>
+            <div><span>{t('course.factAccess')}</span><strong>{t('course.accessForever')}</strong></div>
+            <div><span>{t('course.factCertificate')}</span><strong>{t('course.certificateOnCompletion')}</strong></div>
+          </div>
         </div>
         <aside className="purchase-card">
           <div className={`purchase-card__preview ${!cover ? `category-tile--${getCategoryToneKey(course.category)}` : ''}`} style={{ position: 'relative' }}>
@@ -179,6 +186,12 @@ export default function CoursePage() {
             {hasDiscount(course) && <span className="price-original">{course.price} TJS</span>}
             {getEffectivePrice(course)} TJS
           </strong>
+          <ul className="feature-checklist">
+            <li>{t('course.featureLessons', { count: getLessonCount(course) })}</li>
+            <li>{t('course.featureCertificate')}</li>
+            <li>{t('course.featureQna')}</li>
+            <li>{t('course.featureRefund')}</li>
+          </ul>
           {isEnrolled ? (
             lessons.length > 0 ? (
               <Button variant="secondary" onClick={() => navigate(`/student/lesson/${course.id}/${lessons[0].id}`)}>{t('home.continueLearning')}</Button>

@@ -7,6 +7,24 @@ import { useLanguage } from '../context/LanguageContext.jsx';
 import { coupons } from '../data/coupons.js';
 import { getEffectivePrice, hasDiscount } from '../utils/courseHelpers.js';
 
+function CheckoutStepper({ step }) {
+  const { t } = useLanguage();
+  const steps = [t('checkout.stepCart'), t('checkout.stepPayment'), t('checkout.stepAccess')];
+  return (
+    <div className="checkout-stepper">
+      {steps.map((label, index) => (
+        <span key={label} style={{ display: 'flex', alignItems: 'center', gap: 10, flex: index < steps.length - 1 ? '0 0 auto' : undefined }}>
+          <span className={`checkout-stepper__step${index === step ? ' checkout-stepper__step--active' : ''}${index < step ? ' checkout-stepper__step--done' : ''}`}>
+            <span className="checkout-stepper__num">{index < step ? '✓' : index + 1}</span>
+            {label}
+          </span>
+          {index < steps.length - 1 && <span className="checkout-stepper__line" />}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function CartPage() {
   const { courses, cartIds, removeFromCart } = useApp((state) => ({
     courses: state.courses, cartIds: state.cartIds, removeFromCart: state.removeFromCart,
@@ -19,6 +37,7 @@ export function CartPage() {
   if (items.length === 0) {
     return (
       <>
+        <CheckoutStepper step={0} />
         <PageHeader eyebrow={t('cart.purchases')} title={t('cart.cartTitle')} description={t('cart.cartDescription')} />
         <div className="panel empty-state">
           <h2>{t('cart.emptyCart')}</h2>
@@ -31,6 +50,7 @@ export function CartPage() {
 
   return (
     <>
+      <CheckoutStepper step={0} />
       <PageHeader eyebrow={t('cart.purchases')} title={t('cart.cartTitle')} description={t('cart.cartDescription')} />
       <div className="panel table-wrap">
         <table>
@@ -111,37 +131,46 @@ export function CheckoutPage() {
 
   return (
     <>
+      <CheckoutStepper step={1} />
       <PageHeader eyebrow={t('cart.purchases')} title={t('checkout.paymentTitle')} description={t('checkout.paymentDescription')} />
-      <div className="panel table-wrap">
-        <table>
-          <thead><tr><th>{t('cart.courseColumn')}</th><th>{t('cart.priceColumn')}</th></tr></thead>
-          <tbody>
-            {items.map((course) => <tr key={course.id}><td>{course.title}</td><td>{getEffectivePrice(course)} TJS</td></tr>)}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="panel form" style={{ maxWidth: 420 }}>
-        <label>{t('checkout.couponLabel')}
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input value={couponInput} onChange={(event) => setCouponInput(event.target.value)} placeholder={t('checkout.couponPlaceholder')} />
-            <Button type="button" variant="secondary" onClick={handleApplyCoupon}>{t('checkout.apply')}</Button>
+      <div className="checkout-layout">
+        <div style={{ display: 'grid', gap: 16 }}>
+          <div className="panel">
+            <h3 style={{ marginTop: 0 }}>{t('checkout.paymentMethod')}</h3>
+            <div className="payment-method-row">
+              <strong>{t('checkout.cardMethodLabel')}</strong>
+              <span style={{ color: 'var(--muted)', fontSize: 13 }}>{t('checkout.cardMethodHint')}</span>
+            </div>
           </div>
-        </label>
-        {couponError && <p className="error-message">{couponError}</p>}
-        {appliedCoupon && <p style={{ color: 'var(--green)' }}>{t('checkout.couponApplied', { code: appliedCoupon, percent: discountPercent })}</p>}
-        <p>{t('checkout.amount', { amount: subtotal })}</p>
-        {discountAmount > 0 && <p>{t('checkout.discount', { amount: discountAmount })}</p>}
-        <strong>{t('checkout.total', { total })}</strong>
-      </div>
 
-      <form className="panel form" onSubmit={handleSubmit}>
-        <label>{t('checkout.nameOnCard')}<input required value={form.name} onChange={handleChange('name')} placeholder="Довуд Каримов" /></label>
-        <label>{t('checkout.cardNumber')}<input required value={form.card} onChange={handleChange('card')} placeholder="0000 0000 0000 0000" /></label>
-        <label>{t('checkout.expiry')}<input required value={form.expiry} onChange={handleChange('expiry')} placeholder={t('checkout.expiryPlaceholder')} /></label>
-        {submitError && <p className="error-message">{submitError}</p>}
-        <Button type="submit" disabled={submitting}>{submitting ? t('checkout.paying') : t('checkout.pay', { total })}</Button>
-      </form>
+          <form className="panel form" onSubmit={handleSubmit}>
+            <label>{t('checkout.nameOnCard')}<input required value={form.name} onChange={handleChange('name')} placeholder="Довуд Каримов" /></label>
+            <label>{t('checkout.cardNumber')}<input required value={form.card} onChange={handleChange('card')} placeholder="0000 0000 0000 0000" /></label>
+            <label>{t('checkout.expiry')}<input required value={form.expiry} onChange={handleChange('expiry')} placeholder={t('checkout.expiryPlaceholder')} /></label>
+            {submitError && <p className="error-message">{submitError}</p>}
+            <Button type="submit" disabled={submitting}>{submitting ? t('checkout.paying') : t('checkout.pay', { total })}</Button>
+          </form>
+        </div>
+
+        <aside className="panel order-summary">
+          <span className="eyebrow">{t('checkout.orderSummary')}</span>
+          {items.map((course) => (
+            <div className="order-summary__row" key={course.id}><span>{course.title}</span><span>{getEffectivePrice(course)} TJS</span></div>
+          ))}
+          <label style={{ display: 'grid', gap: 7, fontWeight: 700, marginTop: 8 }}>{t('checkout.couponLabel')}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input value={couponInput} onChange={(event) => setCouponInput(event.target.value)} placeholder={t('checkout.couponPlaceholder')} />
+              <Button type="button" variant="secondary" onClick={handleApplyCoupon}>{t('checkout.apply')}</Button>
+            </div>
+          </label>
+          {couponError && <p className="error-message">{couponError}</p>}
+          {appliedCoupon && <p style={{ color: 'var(--green)', margin: 0 }}>{t('checkout.couponApplied', { code: appliedCoupon, percent: discountPercent })}</p>}
+          <div className="order-summary__row"><span>{t('checkout.subtotalLabel')}</span><span>{subtotal} TJS</span></div>
+          {discountAmount > 0 && <div className="order-summary__row"><span>{t('checkout.discountLabel')}</span><span>-{discountAmount} TJS</span></div>}
+          <div className="order-summary__total"><span>{t('checkout.totalLabel')}</span><span>{total} TJS</span></div>
+          <p style={{ color: 'var(--muted)', fontSize: 12.5, margin: 0, textAlign: 'center' }}>{t('checkout.refundNote')}</p>
+        </aside>
+      </div>
     </>
   );
 }
@@ -153,6 +182,7 @@ export function PaymentSuccessPage() {
 
   return (
     <>
+      <CheckoutStepper step={2} />
       <PageHeader eyebrow={t('cart.purchases')} title={t('paymentSuccess.title')} description={t('paymentSuccess.description')} />
       <div className="panel empty-state">
         <h2>{t('paymentSuccess.thanks')}</h2>
