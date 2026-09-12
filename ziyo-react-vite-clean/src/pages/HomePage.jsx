@@ -133,6 +133,14 @@ export default function HomePage() {
         </section>
       )}
 
+      <section className="instructor-cta" style={{ marginTop: 40 }}>
+        <div>
+          <h2>{t('home.subscriptionTitle')}</h2>
+          <p>{t('home.subscriptionText')}</p>
+        </div>
+        <Link className="button button--primary" to="/contact">{t('home.subscriptionCta')}</Link>
+      </section>
+
       <section className="instructor-cta">
         <div>
           <h2>{t('home.instructorCtaTitle')}</h2>

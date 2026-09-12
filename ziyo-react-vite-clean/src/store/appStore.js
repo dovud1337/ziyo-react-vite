@@ -171,6 +171,7 @@ export const useAppStore = create((set, get) => ({
   wishlistIds: [],
   subscribedInstructorIds: [],
   instructorCourseIds: [],
+  enrollmentCounts: {},
   userDataLoaded: true,
 
   init: () => {
@@ -211,6 +212,17 @@ export const useAppStore = create((set, get) => ({
     const detail = await fetchCourseDetailRow(courseId);
     set((state) => ({ courses: mergeCourseIntoList(state.courses, detail) }));
     return detail;
+  },
+
+  fetchInstructorEnrollments: async (courseIds) => {
+    if (!courseIds || courseIds.length === 0) return [];
+    const { data, error } = await supabase.from('enrollments').select('course_id, enrolled_at').in('course_id', courseIds);
+    if (error) throw error;
+    const rows = data ?? [];
+    const counts = {};
+    rows.forEach((row) => { counts[row.course_id] = (counts[row.course_id] ?? 0) + 1; });
+    set((state) => ({ enrollmentCounts: { ...state.enrollmentCounts, ...counts } }));
+    return rows;
   },
 
   login: async (email, password) => {

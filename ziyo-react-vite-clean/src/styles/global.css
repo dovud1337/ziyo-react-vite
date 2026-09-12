@@ -848,8 +848,8 @@ input,select,textarea{border:1px solid var(--line);
   line-height:1.6}
 .instructor-cta .button--primary{flex-shrink:0;
   background:transparent;
-  color:#c0c4fc;
-  border-color:#c0c4fc}
+  color:#7fb0dd;
+  border-color:#7fb0dd}
 .site-footer{margin-top:56px;
   padding-top:40px;
   border-top:1px solid var(--line)}

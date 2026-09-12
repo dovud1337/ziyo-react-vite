@@ -78,12 +78,16 @@ export function CartPage() {
   );
 }
 
+const PAYMENT_METHODS = ['alif', 'dc', 'km', 'card'];
+
 export function CheckoutPage() {
   const { courses, cartIds, enrollCartItems, userDataLoaded } = useApp((state) => ({
     courses: state.courses, cartIds: state.cartIds, enrollCartItems: state.enrollCartItems, userDataLoaded: state.userDataLoaded,
   }));
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const [method, setMethod] = useState('alif');
+  const [phone, setPhone] = useState('');
   const [form, setForm] = useState({ name: '', card: '', expiry: '' });
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -135,18 +139,40 @@ export function CheckoutPage() {
       <PageHeader eyebrow={t('cart.purchases')} title={t('checkout.paymentTitle')} description={t('checkout.paymentDescription')} />
       <div className="checkout-layout">
         <div style={{ display: 'grid', gap: 16 }}>
-          <div className="panel">
-            <h3 style={{ marginTop: 0 }}>{t('checkout.paymentMethod')}</h3>
-            <div className="payment-method-row">
-              <strong>{t('checkout.cardMethodLabel')}</strong>
-              <span style={{ color: 'var(--muted)', fontSize: 13 }}>{t('checkout.cardMethodHint')}</span>
-            </div>
+          <div className="panel" style={{ display: 'grid', gap: 10 }}>
+            <h3 style={{ margin: 0 }}>{t('checkout.paymentMethod')}</h3>
+            {PAYMENT_METHODS.map((id) => (
+              <label
+                key={id}
+                className="payment-method-row"
+                style={{ cursor: 'pointer', borderColor: method === id ? 'var(--green)' : 'var(--line)' }}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <input type="radio" name="payment-method" checked={method === id} onChange={() => setMethod(id)} />
+                  <strong>{t(`checkout.method.${id}.label`)}</strong>
+                </span>
+                <span style={{ color: 'var(--muted)', fontSize: 13 }}>{t(`checkout.method.${id}.hint`)}</span>
+              </label>
+            ))}
           </div>
 
           <form className="panel form" onSubmit={handleSubmit}>
-            <label>{t('checkout.nameOnCard')}<input required value={form.name} onChange={handleChange('name')} placeholder="Довуд Каримов" /></label>
-            <label>{t('checkout.cardNumber')}<input required value={form.card} onChange={handleChange('card')} placeholder="0000 0000 0000 0000" /></label>
-            <label>{t('checkout.expiry')}<input required value={form.expiry} onChange={handleChange('expiry')} placeholder={t('checkout.expiryPlaceholder')} /></label>
+            {method === 'alif' && (
+              <>
+                <label>{t('checkout.phoneLabel')}<input required type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+992 55 123 45 67" /></label>
+                <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>{t('checkout.alifNote')}</p>
+              </>
+            )}
+            {(method === 'dc' || method === 'km') && (
+              <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>{t('checkout.walletNote', { method: t(`checkout.method.${method}.label`) })}</p>
+            )}
+            {method === 'card' && (
+              <>
+                <label>{t('checkout.nameOnCard')}<input required value={form.name} onChange={handleChange('name')} placeholder="Довуд Каримов" /></label>
+                <label>{t('checkout.cardNumber')}<input required value={form.card} onChange={handleChange('card')} placeholder="0000 0000 0000 0000" /></label>
+                <label>{t('checkout.expiry')}<input required value={form.expiry} onChange={handleChange('expiry')} placeholder={t('checkout.expiryPlaceholder')} /></label>
+              </>
+            )}
             {submitError && <p className="error-message">{submitError}</p>}
             <Button type="submit" disabled={submitting}>{submitting ? t('checkout.paying') : t('checkout.pay', { total })}</Button>
           </form>
