@@ -20,15 +20,15 @@ export default function Footer() {
         </div>
         <div className="site-footer__col">
           <span>{t('footer.studentsHeading')}</span>
-          <Link to="/faq">{t('footer.howItWorksLink')}</Link>
+          <Link to="/help">{t('platform.helpTitle')}</Link>
           <Link to="/student/certificates">{t('footer.certificatesLink')}</Link>
           <Link to="/contact">{t('footer.supportLink')}</Link>
         </div>
         <div className="site-footer__col">
           <span>{t('footer.instructorsHeading')}</span>
           <Link to="/teach">{t('footer.becomeInstructorLink')}</Link>
-          <Link to="/business">{t('footer.requirementsLink')}</Link>
-          <Link to="/blog">{t('footer.resourcesLink')}</Link>
+          <Link to="/privacy">{t('platform.privacyTitle')}</Link>
+          <Link to="/terms">{t('platform.termsTitle')}</Link>
         </div>
       </div>
       <div className="site-footer__bottom">

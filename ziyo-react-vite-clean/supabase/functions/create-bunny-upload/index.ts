@@ -33,6 +33,14 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
+  // Verify a real signed-in user before allocating storage on their behalf.
+  const authorization = req.headers.get("Authorization");
+  if (!authorization) return jsonResponse({ error: "Sign in required" }, 401);
+  const authResponse = await fetch(new URL("/auth/v1/user", Deno.env.get("SUPABASE_URL")), {
+    headers: { Authorization: authorization, apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "" },
+  });
+  if (!authResponse.ok) return jsonResponse({ error: "Sign in required" }, 401);
+
   let title: unknown;
   try {
     const body = await req.json();
@@ -68,9 +76,8 @@ Deno.serve(async (req) => {
   });
 
   if (!createResponse.ok) {
-    const errorText = await createResponse.text();
     return jsonResponse(
-      { error: `Bunny API error (${createResponse.status}): ${errorText}` },
+      { error: `Video service error (${createResponse.status})` },
       502,
     );
   }

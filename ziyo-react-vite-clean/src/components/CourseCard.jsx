@@ -8,15 +8,17 @@ import { getAverageRating, getCourseThumbnail, getEffectivePrice, getLessonCount
 
 export default function CourseCard({ course, showProgress = false, progress = 0 }) {
   const navigate = useNavigate();
-  const { user, wishlistIds, toggleWishlist, cartIds, addToCart, enrollments } = useApp((state) => ({
+  const { user, wishlistIds, toggleWishlist, cartIds, addToCart, enrollments, notify } = useApp((state) => ({
     user: state.user,
     wishlistIds: state.wishlistIds,
     toggleWishlist: state.toggleWishlist,
     cartIds: state.cartIds,
     addToCart: state.addToCart,
     enrollments: state.enrollments,
+    notify: state.notify,
   }));
   const { t, translateCategory, translateLevel } = useLanguage();
+  const [error, setError] = useState('');
   const saved = wishlistIds.includes(course.id);
   const rating = getAverageRating(course);
   const reviewCount = getReviewCount(course);
@@ -29,20 +31,29 @@ export default function CourseCard({ course, showProgress = false, progress = 0 
   const handleWishlistClick = (event) => {
     event.preventDefault();
     event.stopPropagation();
-    toggleWishlist(course.id).catch(() => {});
+    if (!user) { navigate('/login', { state: { from: `/courses/${course.id}` } }); return; }
+    setError('');
+    toggleWishlist(course.id)
+      .then(() => notify(t(saved ? 'toast.removedFromWishlist' : 'toast.addedToWishlist'), 'info'))
+      .catch((err) => setError(err.message));
   };
 
   const handleCartClick = (event) => {
     event.preventDefault();
     event.stopPropagation();
-    if (isEnrolled || isInCart) return;
+    if (isEnrolled) return;
+    if (isInCart) { navigate('/cart'); return; }
     if (!user) { navigate('/login', { state: { from: `/courses/${course.id}` } }); return; }
+    setError('');
     setAddingToCart(true);
-    addToCart(course.id).catch(() => {}).finally(() => setAddingToCart(false));
+    addToCart(course.id)
+      .then(() => notify(t('toast.addedToCart'), 'success'))
+      .catch((err) => setError(err.message))
+      .finally(() => setAddingToCart(false));
   };
 
   return (
-    <Link to={`/courses/${course.id}`} className="course-card">
+    <article className="course-card">
       <div className={`course-card__preview ${!cover ? `category-tile--${getCategoryToneKey(course.category)}` : ''}`}>
         {!cover && <CategoryIcon category={course.category} />}
         {cover && (
@@ -80,7 +91,8 @@ export default function CourseCard({ course, showProgress = false, progress = 0 
           <span className="tag">{translateCategory(course.category)}</span>
           <span className="tag">{translateLevel(course.level)}</span>
         </div>
-        <h3>{course.title}</h3>
+        <h3><Link className="course-card__link" to={`/courses/${course.id}`}>{course.title}</Link></h3>
+        {error && <p role="alert">{error}</p>}
         <div className="course-card__teacher">
           <span className="course-card__teacher-avatar">{course.teacher?.[0]?.toUpperCase() ?? '?'}</span>
           <span>{course.teacher}</span>
@@ -109,7 +121,7 @@ export default function CourseCard({ course, showProgress = false, progress = 0 
                 type="button"
                 className={`course-card__cart-btn${isInCart ? ' course-card__cart-btn--in' : ''}`}
                 onClick={handleCartClick}
-                disabled={addingToCart || isInCart}
+                disabled={addingToCart}
               >
                 {isInCart ? t('course.inCartGoTo') : t('common.addToCart')}
               </button>
@@ -117,6 +129,6 @@ export default function CourseCard({ course, showProgress = false, progress = 0 
           </div>
         )}
       </div>
-    </Link>
+    </article>
   );
 }

@@ -1,6 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { categoryLabels, dateLocales, languages, levelLabels, translations } from '../i18n/translations.js';
 
+import { supabase } from '../lib/supabaseClient.js';
+import { useRemoteRead } from '../hooks/useRemoteRead.js';
+import { categories as defaultCategories } from '../data/courses.js';
+
+const readCategories = () => supabase.from('course_categories').select('name,label_tg,label_en').order('name');
 const STORAGE_KEY = 'ziyo_language';
 const LanguageContext = createContext(null);
 
@@ -38,6 +43,8 @@ export function LanguageProvider({ children }) {
     setLanguageState(next);
   };
 
+  const directory = useRemoteRead(supabase && 'category-directory', readCategories);
+
   const value = useMemo(() => {
     const t = (key, vars) => {
       const value = resolve(translations[language], key) ?? resolve(translations.ru, key);
@@ -45,7 +52,12 @@ export function LanguageProvider({ children }) {
       return typeof value === 'string' ? interpolate(value, vars) : value;
     };
 
-    const translateCategory = (category) => categoryLabels[category]?.[language] ?? category;
+    const rows = directory.data;
+    const translateCategory = (category) => {
+      const row = rows?.find((item) => item.name === category);
+      if (row) return language === 'ru' ? row.name : row['label_' + language];
+      return categoryLabels[category]?.[language] ?? category;
+    };
     const translateLevel = (level) => levelLabels[level]?.[language] ?? level;
 
     return {
@@ -53,10 +65,11 @@ export function LanguageProvider({ children }) {
       setLanguage,
       t,
       translateCategory,
+      categoryDirectory: { ...directory, categories: rows ? ['Все', ...rows.map((row) => row.name)] : defaultCategories },
       translateLevel,
       dateLocale: dateLocales[language],
     };
-  }, [language]);
+  }, [language, directory]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

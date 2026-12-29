@@ -54,5 +54,18 @@ export function getCourseProgress(course, enrollment) {
   const completed = Array.isArray(course.sections)
     ? getLessons(course).filter((lesson) => completedIds.has(lesson.id)).length
     : Math.min(completedIds.size, total);
-  return Math.round((completed / total) * 100);
+  return completed === total ? 100 : Math.min(99, Math.round((completed / total) * 100));
+}
+
+export function formatDuration(minutes, t) {
+  const mins = Number(minutes) || 0;
+  if (mins <= 0) return null;
+  const hours = Math.floor(mins / 60);
+  const rem = mins % 60;
+  if (hours === 0) return t('platform.durationMinsOnly', { mins: rem });
+  return t('platform.durationValue', { hours, mins: rem });
+}
+
+export function parseTextLines(text) {
+  return String(text ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 }

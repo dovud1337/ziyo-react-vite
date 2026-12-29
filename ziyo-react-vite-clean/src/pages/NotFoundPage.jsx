@@ -9,7 +9,10 @@ export default function NotFoundPage() {
       <SeoHead title="404" description={t('notFound.description')} />
       <h1>404</h1>
       <p>{t('notFound.description')}</p>
-      <Link className="button button--primary" to="/">{t('notFound.goHome')}</Link>
+      <div className="error-actions">
+        <Link className="button button--primary" to="/">{t('notFound.goHome')}</Link>
+        <Link className="button button--secondary" to="/catalog">{t('common.goToCatalog')}</Link>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { supabase } from '../lib/supabaseClient.js';
+import NotFoundPage from './NotFoundPage.jsx';
 import CourseGrid from '../components/CourseGrid.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import Button from '../components/Button.jsx';
@@ -109,18 +111,132 @@ export function MarketingPage({ title, description, cta, ctaTo = '/register' }) 
 }
 
 export function BlogPage() {
-  const { courses } = useApp((state) => ({ courses: state.courses }));
+  const { articleId } = useParams();
   const { t } = useLanguage();
+  if (articleId && articleId !== 'study-plan') return <NotFoundPage />;
+  const title = t(articleId ? 'operations.studyGuide' : 'publicPages.blogTitle');
   return (
     <>
-      <SeoHead title={t('publicPages.blogTitle')} description={t('publicPages.blogDescription')} />
-      <PageHeader eyebrow={t('publicPages.materialsEyebrow')} title={t('publicPages.blogTitle')} description={t('publicPages.blogDescription')} />
-      {courses.length === 0 ? (
-        <div className="panel empty-state">
-          <h2>{t('publicPages.noArticlesTitle')}</h2>
-          <p>{t('publicPages.noArticlesDescription')}</p>
+      <SeoHead title={title} />
+      <PageHeader eyebrow="NOOR" title={title} />
+      <article className="panel">
+        {articleId ? <>
+          <p>{t('operations.studySteps')}</p>
+          <Link to="/catalog">{t('common.goToCatalog')}</Link>
+        </> : <h2><Link to="/blog/study-plan">{t('operations.studyGuide')}</Link></h2>}
+      </article>
+    </>
+  );
+}
+
+export function HelpCenterPage() {
+  const { t } = useLanguage();
+  const [query, setQuery] = useState('');
+  const items = [
+    [t('platform.faq1Q'), t('platform.faq1A')],
+    [t('platform.faq2Q'), t('platform.faq2A')],
+    [t('platform.faq3Q'), t('platform.faq3A')],
+    [t('platform.faq4Q'), t('platform.faq4A')],
+  ].filter(([q, a]) => !query.trim() || `${q} ${a}`.toLowerCase().includes(query.trim().toLowerCase()));
+
+  return (
+    <>
+      <SeoHead title={t('platform.helpTitle')} description={t('platform.helpDescription')} />
+      <PageHeader
+        eyebrow="NOOR"
+        title={t('platform.helpTitle')}
+        description={t('platform.helpDescription')}
+        action={<Link className="button button--primary" to="/contact">{t('footer.supportLink')}</Link>}
+      />
+      <div className="admin-toolbar">
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('platform.helpSearchPlaceholder')} aria-label={t('common.search')} />
+      </div>
+      {items.length === 0 ? (
+        <div className="panel empty-state"><p>{t('catalog.nothingFound')}</p></div>
+      ) : (
+        <div className="faq-list">
+          {items.map(([q, a]) => (
+            <details key={q} open>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
         </div>
-      ) : <CourseGrid courses={courses} />}
+      )}
+    </>
+  );
+}
+
+export function ContactPage() {
+  const { user, notify } = useApp((s) => ({ user: s.user, notify: s.notify }));
+  const { t } = useLanguage();
+  const [name, setName] = useState(user?.name ?? '');
+  const [email, setEmail] = useState(user?.email ?? '');
+  const [message, setMessage] = useState('');
+  const [sent, setSent] = useState(false);
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    setError('');
+    if (!name.trim() || !message.trim()) {
+      setError(t('operations.required'));
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await supabase.from('support_messages').insert({
+        name: name.trim(), email: email.trim(), message: message.trim(),
+      });
+      if (result.error) throw result.error;
+      setSent(true);
+      setMessage('');
+      notify(t('platform.contactSent'), 'success');
+    } catch (err) {
+      setError(err.message ?? t('auth.genericError'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <SeoHead title={t('pages.contactTitle')} description={t('pages.contactDescription')} />
+      <PageHeader eyebrow="NOOR" title={t('pages.contactTitle')} description={t('pages.contactDescription')} />
+      <div className="panel form">
+        <h2 style={{ margin: 0 }}>{t('platform.contactFormTitle')}</h2>
+        {sent ? (
+          <p role="status">{t('platform.contactSent')}</p>
+        ) : (
+          <form className="form" onSubmit={handleSubmit}>
+            <label>{t('auth.name')}<input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></label>
+            <label>{t('auth.email')}<input required maxLength={254} type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+            <label>{t('platform.contactMessageLabel')}<textarea required maxLength={4000} rows="4" value={message} onChange={(e) => setMessage(e.target.value)} /></label>
+            <div>{error && <p role="alert">{error}</p>}<Button type="submit" disabled={busy}>{t('platform.contactSendBtn')}</Button></div>
+          </form>
+        )}
+      </div>
+    </>
+  );
+}
+
+export function LegalPage({ type }) {
+  const { t } = useLanguage();
+  const isPrivacy = type === 'privacy';
+  const title = isPrivacy ? t('platform.privacyTitle') : t('platform.termsTitle');
+  const body = isPrivacy ? t('platform.privacyBody') : t('platform.termsBody');
+  return (
+    <>
+      <SeoHead title={title} description={body} />
+      <PageHeader eyebrow="NOOR" title={title} />
+      <div className="draft-banner" role="note">
+        <strong>{t('platform.statusDraft')}:</strong> {t('platform.legalDraftNotice')}
+      </div>
+      <article className="panel">
+        <p style={{ margin: 0, lineHeight: 1.7 }}>{body}</p>
+      </article>
     </>
   );
 }

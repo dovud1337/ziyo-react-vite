@@ -44,7 +44,7 @@ export default function AuthPage({ mode }) {
       } else if (mode === 'login') {
         await login(email, password);
       } else {
-        await register(name, email, password);
+        if (!await register(name, email, password)) { setSent(true); return; }
       }
       navigate(location.state?.from ?? '/student');
     } catch (err) {
@@ -61,8 +61,8 @@ export default function AuthPage({ mode }) {
       <form className="auth-card panel" onSubmit={handleSubmit}>
         <Link to="/" className="logo">NOOR</Link>
         <h1>{content[0]}</h1>
-        {mode === 'forgot' && sent ? (
-          <p>{t('auth.resetInstructionsSent', { email })}</p>
+        {sent ? (
+          <p>{t(mode === 'register' ? 'release.confirmEmail' : 'auth.resetInstructionsSent', { email })}</p>
         ) : (
           <>
             {mode === 'register' && (
@@ -76,8 +76,8 @@ export default function AuthPage({ mode }) {
             <Button type="submit" disabled={submitting}>{submitting ? t('auth.pleaseWait') : t('auth.continueBtn')}</Button>
           </>
         )}
-        <p>{content[1]} <Link to={content[2]}>{content[3]}</Link></p>
-        {mode === 'login' && <Link to="/forgot-password">{t('auth.restorePassword')}</Link>}
+        <p>{content[1]} <Link to={content[2]} state={location.state}>{content[3]}</Link></p>
+        {mode === 'login' && <Link to="/forgot-password" state={location.state}>{t('auth.restorePassword')}</Link>}
       </form>
     </div>
   );

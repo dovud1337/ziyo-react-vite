@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { sidebarGroups } from '../data/navigation.js';
 import { useApp } from '../store/appStore.js';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import LanguageSwitcher from '../components/LanguageSwitcher.jsx';
+import ToastStack from '../components/Toast.jsx';
 
-function Header({ onToggleMenu, menuOpen }) {
+function Header({ onToggleMenu, menuOpen, menuButton }) {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
-  const { user } = useApp((state) => ({ user: state.user }));
+  const { user, cartIds } = useApp((state) => ({ user: state.user, cartIds: state.cartIds }));
   const { t } = useLanguage();
 
   const handleSearch = (event) => {
@@ -19,7 +20,7 @@ function Header({ onToggleMenu, menuOpen }) {
 
   return (
     <header className="header">
-      <button type="button" className="menu-button" aria-label="Меню" aria-expanded={menuOpen} aria-controls="site-sidebar" onClick={onToggleMenu}>☰</button>
+      <button type="button" ref={menuButton} className="menu-button" aria-label={t('release.menu')} aria-expanded={menuOpen} aria-controls="site-sidebar" onClick={onToggleMenu}>☰</button>
       <NavLink to="/" className="logo"><span className="logo-mark" aria-hidden="true">✳</span>NOOR<span className="logo-dot">.</span></NavLink>
       <nav className="header__nav">
         <NavLink to="/catalog">{t('nav.catalog')}</NavLink>
@@ -37,6 +38,10 @@ function Header({ onToggleMenu, menuOpen }) {
       </form>
       <LanguageSwitcher />
       <ThemeToggle />
+      <NavLink to="/cart" className="header__cart" aria-label={t('nav.cart')}>
+        <span aria-hidden="true">🛒</span>
+        {cartIds.length > 0 && <span className="header__cart-badge">{cartIds.length}</span>}
+      </NavLink>
       {user ? (
         <NavLink to="/student/profile" className="avatar">
           {user.name?.[0]?.toUpperCase() ?? '?'}
@@ -71,13 +76,13 @@ function Sidebar({ open, onClose }) {
   return (
     <>
       {open && <div className="sidebar-overlay" onClick={onClose} />}
-      <aside id="site-sidebar" className={`sidebar${open ? ' sidebar--open' : ''}`}>
+      <aside inert={!open} aria-hidden={!open} id="site-sidebar" className={`sidebar${open ? ' sidebar--open' : ''}`}>
         {sidebarGroups.map((group) => (
           <div key={group.titleKey} className="sidebar__group">
             <span>{t(group.titleKey)}</span>
             {group.items.map(([to, labelKey]) => (
               <NavLink key={to} to={to} end={to === '/'} onClick={onClose}>
-                <span className="nav-symbol" aria-hidden="true">{({ '/': '⌂', '/catalog': '▦', '/instructors': '◈', '/business': '◫', '/teach': '✎', '/student/courses': '▤', '/student/wishlist': '♡', '/student/calendar': '▦', '/student/messages': '✉', '/student/notifications': '♧', '/student/community': '◎', '/student/certificates': '☆', '/student/profile': '◉', '/student/settings': '⚙' })[to] ?? '◇'}</span>{t(labelKey)}
+                <span className="nav-symbol" aria-hidden="true">{({ '/': '⌂', '/catalog': '▦', '/instructors': '◈', '/business': '◫', '/teach': '✎', '/cart': '🛒', '/student': '◎', '/student/courses': '▤', '/student/wishlist': '♡', '/student/orders': '◩', '/student/notifications': '♧', '/student/certificates': '☆', '/student/profile': '◉', '/student/settings': '⚙', '/help': '?' })[to] ?? '◇'}</span>{t(labelKey)}
               </NavLink>
             ))}
           </div>
@@ -88,7 +93,7 @@ function Sidebar({ open, onClose }) {
         </div>
         <div className="sidebar__group">
           <span>{t('nav.management')}</span>
-          <NavLink to="/admin" onClick={onClose}>{t('nav.adminPanel')}</NavLink>
+          {user?.isAdmin && <NavLink to="/admin" onClick={onClose}>{t('nav.adminPanel')}</NavLink>}
           {user ? (
             <button type="button" className="sidebar__logout" onClick={handleLogout}>{t('nav.logout')}</button>
           ) : (
@@ -112,9 +117,14 @@ function Sidebar({ open, onClose }) {
 
 export default function MainLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef(null);
+  const closeMenu = () => {
+    setMenuOpen(false);
+    menuButton.current?.focus();
+  };
   useEffect(() => {
     if (!menuOpen) return;
-    const closeOnEscape = (event) => { if (event.key === 'Escape') setMenuOpen(false); };
+    const closeOnEscape = (event) => { if (event.key === 'Escape') closeMenu(); };
     document.addEventListener('keydown', closeOnEscape);
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [menuOpen]);
@@ -152,11 +162,12 @@ export default function MainLayout() {
         </div>
       </div>
       <div className="app-shell">
-        <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)} />
-        <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
+        <Header menuButton={menuButton} menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((v) => !v)} />
+        <Sidebar open={menuOpen} onClose={closeMenu} />
         <main className="main-content">
           <Outlet />
         </main>
+        <ToastStack />
       </div>
     </>
   );

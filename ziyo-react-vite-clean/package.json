@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint src tests *.config.js",
+    "test": "node tests/database.test.js && node --experimental-strip-types tests/upload.test.js",
+    "test:e2e": "playwright test",
+    "test:api": "node tests/postgrest.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.3",
@@ -18,5 +22,11 @@
     "tus-js-client": "^4.3.1",
     "vite": "^7.1.2",
     "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@playwright/test": "1.66.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1"
   }
 }
