@@ -1,6 +1,13 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /student
+Disallow: /instructor
+Disallow: /cart
 Disallow: /checkout
 Disallow: /payment-success
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
 Sitemap: /sitemap.xml

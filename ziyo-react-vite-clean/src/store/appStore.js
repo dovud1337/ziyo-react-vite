@@ -348,6 +348,18 @@ export const useAppStore = create((set, get) => ({
     await get().syncSession(data.session);
   },
 
+  loginWithGoogle: async (redirectPath = '/student') => {
+    const safePath = typeof redirectPath === 'string' && redirectPath.startsWith('/') && !redirectPath.startsWith('//')
+      ? redirectPath
+      : '/student';
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}${safePath}` },
+    });
+    if (error) throw error;
+    return data;
+  },
+
   resetPassword: async (email) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,

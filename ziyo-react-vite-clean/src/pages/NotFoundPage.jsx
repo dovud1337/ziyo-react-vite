@@ -6,7 +6,7 @@ export default function NotFoundPage() {
   const { t } = useLanguage();
   return (
     <div className="empty-state panel">
-      <SeoHead title="404" description={t('notFound.description')} />
+      <SeoHead title="404" description={t('notFound.description')} noindex />
       <h1>404</h1>
       <p>{t('notFound.description')}</p>
       <div className="error-actions">

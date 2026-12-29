@@ -646,6 +646,16 @@ input,select,textarea{border:1px solid var(--line);
   display:grid;
   gap:14px}
 .auth-card h1{margin:0}
+.auth-divider{display:flex;
+  align-items:center;
+  gap:10px;
+  color:var(--muted);
+  font-size:13px}
+.auth-divider::before,.auth-divider::after{content:'';
+  flex:1;
+  height:1px;
+  background:var(--line)}
+.auth-google-icon{flex-shrink:0}
 .star-rating{color:var(--star-empty);
   letter-spacing:2px}
 .star-rating .star--filled{color:var(--gold)}

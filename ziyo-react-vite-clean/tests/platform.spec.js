@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { backend, course, login } from './browser-fixture.js';
+import { api, backend, course, login } from './browser-fixture.js';
 
 test.afterEach(async ({ page }) => {
   expect(await page.pageErrors({ filter: 'all' })).toEqual([]);
@@ -98,7 +98,8 @@ test('mobile search, filter, category and back navigation restore the catalog st
   const filters = page.locator('.catalog-filters-toggle');
   await filters.click();
   const level = page.getByRole('checkbox', { name: 'Начальный', exact: true });
-  await level.check();
+  await level.click();
+  await expect(level).toBeChecked();
   const saved = page.url();
   await expect(page.locator('.catalog-results')).toContainText(course.title);
   const fits = await page.locator('.catalog-results').evaluate((el) => el.scrollWidth <= el.clientWidth);
@@ -169,4 +170,50 @@ test('admin adds a lesson to another instructor’s course', async ({ page }) =>
   await page.getByRole('link', { name: 'Редактировать', exact: true }).click();
   await form.locator('button').last().click();
   await expect(form.locator('.curriculum-lesson__row input').nth(1)).toHaveValue('Обзор композиции');
+});
+
+test('Google OAuth button, i18n, mobile themes, and SEO robots/canonical tags', async ({ page }) => {
+  await backend(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+
+  await page.goto('/catalog');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/catalog$/);
+
+  await page.goto('/login');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+
+  for (const [language, label] of [
+    ['ru', 'Продолжить с Google'],
+    ['tg', 'Идома додан бо Google'],
+    ['en', 'Continue with Google'],
+  ]) {
+    await page.locator('.language-switcher').selectOption(language);
+    await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
+  }
+  await page.locator('.language-switcher').selectOption('ru');
+
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBe(0);
+  }
+
+  await page.goto('/forgot-password');
+  await expect(page.getByRole('button', { name: 'Продолжить с Google', exact: true })).toHaveCount(0);
+
+  await page.goto('/register');
+  const googleBtn = page.getByRole('button', { name: 'Продолжить с Google', exact: true });
+  await expect(googleBtn).toBeVisible();
+
+  let oauthUrl = null;
+  await page.route(`${api}/auth/v1/authorize**`, async (route) => {
+    oauthUrl = new URL(route.request().url());
+    await route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>OAuth</title>' });
+  });
+  await googleBtn.click();
+  await expect.poll(() => oauthUrl).not.toBeNull();
+  expect(oauthUrl.searchParams.get('provider')).toBe('google');
+  expect(oauthUrl.searchParams.get('redirect_to')).toMatch(/\/student$/);
 });

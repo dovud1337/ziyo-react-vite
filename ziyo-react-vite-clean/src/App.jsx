@@ -1,10 +1,11 @@
 import { useApp } from './store/appStore.js';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout.jsx';
 import { PageSkeleton } from './components/Skeleton.jsx';
 import { useLanguage } from './context/LanguageContext.jsx';
 import { supabase } from './lib/supabaseClient.js';
+import { initAnalytics, trackPageView } from './lib/analytics.js';
 
 const HomePage = lazy(() => import('./pages/HomePage.jsx'));
 const CatalogPage = lazy(() => import('./pages/CatalogPage.jsx'));
@@ -66,6 +67,15 @@ function AccountRoute({ admin = false }) {
   return <Outlet />;
 }
 
+function AnalyticsTracker() {
+  const location = useLocation();
+  useEffect(() => {
+    initAnalytics();
+    trackPageView(location.pathname + location.search);
+  }, [location.pathname, location.search]);
+  return null;
+}
+
 export default function App() {
   const { t } = useLanguage();
 
@@ -76,7 +86,9 @@ export default function App() {
   );
 
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <>
+      <AnalyticsTracker />
+      <Suspense fallback={<PageSkeleton />}>
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<HomePage />} />
@@ -143,6 +155,7 @@ export default function App() {
         <Route path="/forgot-password" element={<AuthPage mode="forgot" />} />
         <Route path="/reset-password" element={<AuthPage mode="reset" />} />
       </Routes>
-    </Suspense>
+      </Suspense>
+    </>
   );
 }

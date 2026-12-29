@@ -374,6 +374,7 @@ export const translations = {
       signUp: 'Зарегистрироваться', name: 'Имя', email: 'Email', password: 'Пароль', continueBtn: 'Продолжить',
       pleaseWait: 'Подождите…', resetInstructionsSent: 'Инструкции по восстановлению пароля отправлены на {{email}}.',
       genericError: 'Что-то пошло не так. Попробуйте ещё раз.',
+      continueWithGoogle: 'Продолжить с Google', orDivider: 'или',
     },
     admin: {
       adminPanel: 'Админ-панель', platformOverview: 'Обзор платформы',
@@ -849,6 +850,7 @@ export const translations = {
       signUp: 'Бақайдгирӣ кардан', name: 'Ном', email: 'Email', password: 'Парол', continueBtn: 'Идома додан',
       pleaseWait: 'Лутфан сабр кунед…', resetInstructionsSent: 'Дастурҳои барқарорсозии парол ба {{email}} фиристода шуданд.',
       genericError: 'Хатое рух дод. Бори дигар кӯшиш кунед.',
+      continueWithGoogle: 'Идома додан бо Google', orDivider: 'ё',
     },
     admin: {
       adminPanel: 'Панели идора', platformOverview: 'Дурнамои платформа',
@@ -1325,6 +1327,7 @@ export const translations = {
       password: 'Password', continueBtn: 'Continue', pleaseWait: 'Please wait…',
       resetInstructionsSent: 'Password reset instructions were sent to {{email}}.',
       genericError: 'Something went wrong. Please try again.',
+      continueWithGoogle: 'Continue with Google', orDivider: 'or',
     },
     admin: {
       adminPanel: 'Admin panel', platformOverview: 'Platform overview',

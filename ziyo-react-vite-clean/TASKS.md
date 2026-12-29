@@ -33,6 +33,7 @@
 - [x] Центр помощи (`/help`) с поиском по FAQ, рабочая форма контактов (`/contact`).
 - [x] Политика конфиденциальности (`/privacy`) и Пользовательское соглашение (`/terms`) с явной пометкой «Черновик».
 - [x] `public/sitemap.xml`, `public/robots.txt`, расширенные Open Graph / Twitter / canonical теги в `SeoHead.jsx`.
+- [x] Интеграция Google: вход через Google OAuth (Supabase Auth), Google Analytics 4 (`VITE_GA_MEASUREMENT_ID`), Google Search Console (`VITE_GOOGLE_SITE_VERIFICATION`), абсолютные URL в `robots.txt`/`sitemap.xml` при сборке (`VITE_SITE_URL`) и `noindex` на служебных страницах.
 
 ## Внешние задачи (требуют доступа и решений владельца)
 
